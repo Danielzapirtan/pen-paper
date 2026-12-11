@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paper &amp; Type — Code Form</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #24352e;
+      --muted: #788078;
+      --paper: #fffdf5;
+      --desk: #e8e4d7;
+      --line: #d7d4c7;
+      --green: #355b48;
+      --green-dark: #284537;
+      --red: #a44f3d;
+      --mono: "Courier New", Courier, monospace;
+      --sans: "Trebuchet MS", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 18% 0%, #f5f1e7 0, transparent 46%),
+        var(--desk);
+      font-family: var(--sans);
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 76px;
+      padding: 14px clamp(18px, 4vw, 56px);
+      color: #f7f3e8;
+      background: var(--green-dark);
+      box-shadow: 0 3px 12px #20362e33;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      letter-spacing: .04em;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border: 1px solid #d6cba8;
+      color: #e9dcb6;
+      font: bold 20px var(--mono);
+    }
+
+    .brand-name { font: 600 17px var(--sans); }
+    .brand-caption {
+      margin-top: 3px;
+      color: #c0cbbf;
+      font-size: 10px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .top-note {
+      color: #d6dece;
+      font: 12px var(--mono);
+      text-align: right;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: minmax(190px, 240px) minmax(0, 1fr);
+      gap: clamp(18px, 3vw, 38px);
+      width: min(1500px, 100%);
+      margin: 0 auto;
+      padding: 34px clamp(16px, 4vw, 56px) 48px;
+    }
+
+    .shelf { padding-top: 4px; }
+    .shelf-heading {
+      margin: 0 0 14px;
+      color: #556057;
+      font-size: 11px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .new-button, .action-button {
+      min-height: 40px;
+      padding: 9px 13px;
+      border: 1px solid var(--green);
+      border-radius: 3px;
+      color: white;
+      background: var(--green);
+      font-weight: 600;
+      transition: background .15s, transform .15s;
+    }
+
+    .new-button { width: 100%; margin-bottom: 24px; }
+    .new-button:hover, .action-button:hover { background: var(--green-dark); }
+    button:active { transform: translateY(1px); }
+    button:focus-visible, input:focus-visible, .paper:focus-visible {
+      outline: 3px solid #b68b4c;
+      outline-offset: 3px;
+    }
+
+    .sheet-list { display: grid; gap: 7px; }
+    .sheet-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid transparent;
+      border-radius: 3px;
+      color: #49534b;
+      background: transparent;
+      text-align: left;
+    }
+
+    .sheet-item:hover { background: #ffffff66; }
+    .sheet-item.active {
+      border-color: #c8cbbd;
+      background: #fffdf5b8;
+      box-shadow: 0 2px 6px #26352c0b;
+    }
+
+    .sheet-item-name {
+      overflow: hidden;
+      font: 13px var(--mono);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .sheet-item-count { color: var(--muted); font: 10px var(--mono); }
+    .empty-shelf {
+      color: #85877e;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .workbench { min-width: 0; }
+    .sheet-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 0 0 15px;
+    }
+
+    .title-field {
+      width: min(430px, 100%);
+      padding: 4px 0 7px;
+      border: 0;
+      border-bottom: 1px solid #aeb1a3;
+      border-radius: 0;
+      color: var(--ink);
+      background: transparent;
+      font: 21px var(--mono);
+    }
+
+    .sheet-meta {
+      flex: 0 0 auto;
+      color: #777b70;
+      font: 11px var(--mono);
+      white-space: nowrap;
+    }
+
+    .paper-frame {
+      overflow: auto;
+      padding: clamp(12px, 2vw, 24px);
+      border: 1px solid #d4d0c0;
+      background: #f8f6ec;
+      box-shadow: 0 12px 30px #45433820, 0 2px 4px #45433812;
+    }
+
+    .paper {
+      width: 100%;
+      min-width: 900px;
+      padding: 16px 18px 19px;
+      border: 1px solid #d4d1c5;
+      background: var(--paper);
+      cursor: text;
+      user-select: none;
+    }
+
+    .form-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 28px;
+      margin-bottom: 9px;
+      border-bottom: 1px solid #8e958b;
+      color: #72786f;
+      font: 10px var(--mono);
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .form-columns, .code-row {
+      display: grid;
+      grid-template-columns: 35px minmax(0, 1fr);
+    }
+
+    .column-labels {
+      display: grid;
+      grid-template-columns: repeat(80, minmax(0, 1fr));
+      height: 19px;
+      border-bottom: 1px solid #dedccf;
+      color: #9a9b91;
+      font: 8px var(--mono);
+      text-align: center;
+    }
+
+    .column-labels span:nth-child(10n) { color: #686e64; font-weight: bold; }
+    .grid-rows {
+      display: grid;
+      grid-template-rows: repeat(60, 16px);
+      padding-top: 2px;
+    }
+
+    .row-number {
+      padding-right: 7px;
+      color: #9b9b8e;
+      font: 10px/16px var(--mono);
+      text-align: right;
+      user-select: none;
+    }
+
+    .row-cells {
+      display: grid;
+      grid-template-columns: repeat(80, minmax(0, 1fr));
+      border-bottom: 1px solid #eeece2;
+      font: 11px/16px var(--mono);
+    }
+
+    .cell {
+      position: relative;
+      min-width: 0;
+      height: 16px;
+      overflow: hidden;
+      color: #26352e;
+      text-align: center;
+      white-space: pre;
+    }
+
+    .cell:nth-child(10n) { border-right: 1px solid #e8e5d9; }
+    .cell.cursor::after {
+      position: absolute;
+      top: 2px;
+      bottom: 1px;
+      left: 50%;
+      width: 1px;
+      background: #a44f3d;
+      content: "";
+      animation: blink 1.1s steps(2, start) infinite;
+    }
+
+    @keyframes blink { to { visibility: hidden; } }
+
+    .paper:not(.focused) .cell.cursor::after { display: none; }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .action-button.secondary {
+      border-color: #a9aa9f;
+      color: #4c554d;
+      background: #f6f4eb;
+    }
+
+    .action-button.secondary:hover { background: #eae8dd; }
+    .action-button.danger {
+      margin-left: auto;
+      border-color: #b57d70;
+      color: #8d4033;
+      background: transparent;
+    }
+
+    .action-button.danger:hover { color: white; background: var(--red); }
+    .save-state {
+      min-width: 100px;
+      color: #74796f;
+      font: 10px var(--mono);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .save-state.unsaved { color: #9a593b; }
+    .instructions {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 13px;
+      color: #777a71;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .instructions strong { color: #50584f; font-weight: 600; }
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 3;
+      max-width: min(380px, calc(100vw - 32px));
+      padding: 12px 16px;
+      border: 1px solid #bdc5b7;
+      border-radius: 3px;
+      color: #f4f2e9;
+      background: #304c3e;
+      box-shadow: 0 5px 16px #222a2430;
+      font: 12px var(--mono);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity .2s, transform .2s;
+    }
+
+    .toast.visible { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 760px) {
+      main { grid-template-columns: 1fr; gap: 20px; padding-top: 22px; }
+      .shelf { order: 2; }
+      .workbench { order: 1; }
+      .sheet-list { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+      .new-button { width: auto; margin-bottom: 13px; }
+      .top-note { max-width: 150px; font-size: 10px; }
+      .sheet-heading { align-items: start; flex-direction: column; gap: 9px; }
+      .toolbar { flex-wrap: wrap; }
+      .save-state { order: 1; width: 100%; }
+      .instructions { flex-direction: column; gap: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">P</div>
+      <div>
+        <div class="brand-name">Paper &amp; Type</div>
+        <div class="brand-caption">A one-way code editor</div>
+      </div>
+    </div>
+    <div class="top-note">60 lines · 80 columns · no take-backs</div>
+  </header>
+
+  <main>
+    <aside class="shelf" aria-label="Saved sheets">
+      <h2 class="shelf-heading">Your sheets</h2>
+      <button class="new-button" id="new-sheet" type="button">＋ &nbsp;New sheet</button>
+      <div class="sheet-list" id="sheet-list"></div>
+    </aside>
+
+    <section class="workbench" aria-label="Programming form">
+      <div class="sheet-heading">
+        <input class="title-field" id="sheet-title" maxlength="48" aria-label="Sheet title">
+        <div class="sheet-meta" id="sheet-meta">FORM 01 &nbsp;·&nbsp; 60 × 80</div>
+      </div>
+      <div class="paper-frame">
+        <div class="paper" id="paper" tabindex="0" role="application" aria-label="Code form. Type to enter text; corrections are not allowed.">
+          <div class="form-header">
+            <span>Programmer’s form</span>
+            <span>80 columns</span>
+          </div>
+          <div class="form-columns">
+            <span aria-hidden="true"></span>
+            <div class="column-labels" id="column-labels" aria-hidden="true"></div>
+          </div>
+          <div class="grid-rows" id="grid-rows" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="action-button" id="save-sheet" type="button">Save sheet</button>
+        <button class="action-button secondary" id="focus-sheet" type="button">Continue typing</button>
+        <span class="save-state" id="save-state" aria-live="polite"></span>
+        <button class="action-button danger" id="discard-sheet" type="button">Discard sheet</button>
+      </div>
+      <div class="instructions">
+        <span><strong>Type</strong> directly onto the form. Enter starts a new line; Tab indents.</span>
+        <span><strong>No corrections:</strong> Backspace, Delete, and cursor keys are disabled.</span>
+      </div>
+    </section>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "paper-and-type-sheets-v1";
+      const ROWS = 60;
+      const COLUMNS = 80;
+      const TAB_SIZE = 4;
+      const titleInput = document.getElementById("sheet-title");
+      const sheetList = document.getElementById("sheet-list");
+      const gridRows = document.getElementById("grid-rows");
+      const paper = document.getElementById("paper");
+      const saveState = document.getElementById("save-state");
+      const meta = document.getElementById("sheet-meta");
+      const toast = document.getElementById("toast");
+      let sheets = loadSheets();
+      let activeId = null;
+      const dirtyIds = new Set();
+      let toastTimer;
+      let focusTimer;
+
+      function loadSheets() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter((sheet) =>
+            sheet && typeof sheet.id === "string" &&
+            typeof sheet.title === "string" &&
+            Array.isArray(sheet.lines) && sheet.lines.length === ROWS &&
+            sheet.lines.every((line) => typeof line === "string" && line.length <= COLUMNS) &&
+            Number.isInteger(sheet.row) && sheet.row >= 0 && sheet.row <= ROWS &&
+            Number.isInteger(sheet.column) && sheet.column >= 0 && sheet.column < COLUMNS
+          );
+        } catch (error) {
+          console.error("Could not read saved sheets.", error);
+          return [];
+        }
+      }
+
+      function activeSheet() {
+        return sheets.find((sheet) => sheet.id === activeId);
+      }
+
+      function makeSheet() {
+        const number = sheets.length + 1;
+        const sheet = {
+          id: (globalThis.crypto && crypto.randomUUID)
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+          title: `Untitled sheet ${number}`,
+          lines: Array(ROWS).fill(""),
+          row: 0,
+          column: 0
+        };
+        sheets.push(sheet);
+        dirtyIds.add(sheet.id);
+        activeId = sheet.id;
+        render();
+        focusPaper();
+      }
+
+      function persistSheets() {
+        const savedIds = new Set(loadSavedIds());
+        const toSave = sheets.filter((sheet) => savedIds.has(sheet.id) || sheet.id === activeId);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+        } catch (error) {
+          console.error("Could not save sheets to this browser.", error);
+          notify("Could not save: browser storage is unavailable or full.");
+          return false;
+        }
+        return true;
+      }
+
+      function loadSavedIds() {
+        try {
+          const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          return Array.isArray(stored)
+            ? stored.filter((sheet) => sheet && typeof sheet.id === "string").map((sheet) => sheet.id)
+            : [];
+        } catch (error) {
+          console.error("Could not read saved sheet list.", error);
+          return [];
+        }
+      }
+
+      function render() {
+        renderSavedSheets();
+        const sheet = activeSheet();
+        if (!sheet) return;
+        titleInput.value = sheet.title;
+        const filledRows = sheet.lines.filter((line) => line.length > 0).length;
+        meta.textContent = `FORM ${String(sheets.indexOf(sheet) + 1).padStart(2, "0")}  ·  60 × 80  ·  ${String(filledRows).padStart(2, "0")} LINES`;
+        const dirty = dirtyIds.has(sheet.id);
+        saveState.textContent = dirty ? "Unsaved changes" : "Saved";
+        saveState.classList.toggle("unsaved", dirty);
+        const cells = [];
+        for (let row = 0; row < ROWS; row++) {
+          const rowElement = document.createElement("div");
+          rowElement.className = "code-row";
+          const rowNumber = document.createElement("span");
+          rowNumber.className = "row-number";
+          rowNumber.textContent = String(row + 1).padStart(2, "0");
+          const cellGrid = document.createElement("div");
+          cellGrid.className = "row-cells";
+          for (let column = 0; column < COLUMNS; column++) {
+            const cell = document.createElement("span");
+            cell.className = "cell";
+            if (column < sheet.lines[row].length) cell.textContent = sheet.lines[row][column];
+            if (row === sheet.row && column === sheet.column && sheet.row < ROWS) {
+              cell.classList.add("cursor");
+            }
+            cellGrid.appendChild(cell);
+          }
+          rowElement.append(rowNumber, cellGrid);
+          cells.push(rowElement);
+        }
+        gridRows.replaceChildren(...cells);
+      }
+
+      function renderSavedSheets() {
+        sheetList.replaceChildren();
+        const savedIds = new Set(loadSavedIds());
+        const saved = sheets.filter((sheet) => savedIds.has(sheet.id));
+        if (saved.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "empty-shelf";
+          empty.textContent = "Saved forms will be kept here. New work stays in this session until you save it.";
+          sheetList.appendChild(empty);
+          return;
+        }
+        for (const sheet of saved) {
+          const button = document.createElement("button");
+          button.className = `sheet-item${sheet.id === activeId ? " active" : ""}`;
+          button.type = "button";
+          button.setAttribute("aria-current", sheet.id === activeId ? "page" : "false");
+          const name = document.createElement("span");
+          name.className = "sheet-item-name";
+          name.textContent = sheet.title;
+          const count = document.createElement("span");
+          count.className = "sheet-item-count";
+          count.textContent = `${sheet.lines.filter((line) => line.length).length}/60`;
+          button.append(name, count);
+          button.addEventListener("click", () => selectSheet(sheet.id));
+          sheetList.appendChild(button);
+        }
+      }
+
+      function selectSheet(id) {
+        activeId = id;
+        render();
+        focusPaper();
+      }
+
+      function focusPaper() {
+        window.clearTimeout(focusTimer);
+        focusTimer = window.setTimeout(() => paper.focus(), 0);
+      }
+
+      function markChanged() {
+        dirtyIds.add(activeId);
+        render();
+        paper.classList.add("focused");
+      }
+
+      function putCharacter(character) {
+        const sheet = activeSheet();
+        if (!sheet || sheet.row >= ROWS) {
+          notify("This sheet is full. Start another sheet to continue.");
+          return;
+        }
+        if (sheet.column >= COLUMNS) advanceLine(sheet);
+        if (sheet.row >= ROWS) {
+          notify("This sheet is full. Start another sheet to continue.");
+          render();
+          return;
+        }
+        sheet.lines[sheet.row] += character;
+        sheet.column++;
+        if (sheet.column >= COLUMNS) advanceLine(sheet);
+        markChanged();
+      }
+
+      function advanceLine(sheet) {
+        sheet.row++;
+        sheet.column = 0;
+      }
+
+      function notify(message) {
+        toast.textContent = message;
+        toast.classList.add("visible");
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toast.classList.remove("visible"), 2600);
+      }
+
+      document.getElementById("new-sheet").addEventListener("click", makeSheet);
+      document.getElementById("focus-sheet").addEventListener("click", focusPaper);
+
+      document.getElementById("save-sheet").addEventListener("click", () => {
+        const sheet = activeSheet();
+        if (!sheet) return;
+        sheet.title = titleInput.value.trim() || "Untitled sheet";
+        if (!persistSheets()) return;
+        dirtyIds.delete(sheet.id);
+        render();
+        notify("Sheet saved in this browser.");
+      });
+
+      document.getElementById("discard-sheet").addEventListener("click", () => {
+        const sheet = activeSheet();
+        if (!sheet) return;
+        if (!window.confirm(`Discard “${sheet.title}”? This cannot be undone.`)) return;
+        dirtyIds.delete(sheet.id);
+        sheets = sheets.filter((item) => item.id !== sheet.id);
+        activeId = sheets.length ? sheets[sheets.length - 1].id : null;
+        if (activeId) {
+          const savedIds = new Set(loadSavedIds());
+          if (!savedIds.has(activeId)) {
+            activeId = [...sheets].reverse().find((item) => savedIds.has(item.id))?.id || null;
+          }
+        }
+        if (!persistSheetsAfterDiscard()) return;
+        if (!activeId) makeSheet();
+        else render();
+        notify("Sheet discarded.");
+      });
+
+      function persistSheetsAfterDiscard() {
+        const savedIds = new Set(loadSavedIds());
+        const remaining = sheets.filter((sheet) => savedIds.has(sheet.id));
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(remaining));
+          return true;
+        } catch (error) {
+          console.error("Could not update saved sheets.", error);
+          notify("Could not update saved sheets in browser storage.");
+          return false;
+        }
+      }
+
+      titleInput.addEventListener("input", () => {
+        const sheet = activeSheet();
+        if (!sheet) return;
+        sheet.title = titleInput.value;
+        dirtyIds.add(sheet.id);
+        saveState.textContent = "Unsaved changes";
+        saveState.classList.add("unsaved");
+        renderSavedSheets();
+      });
+
+      paper.addEventListener("focus", () => paper.classList.add("focused"));
+      paper.addEventListener("blur", () => paper.classList.remove("focused"));
+      paper.addEventListener("keydown", (event) => {
+        const sheet = activeSheet();
+        if (!sheet) return;
+        if (event.key === "Backspace" || event.key === "Delete" ||
+            event.key.startsWith("Arrow") || event.key === "Home" || event.key === "End" ||
+            event.key === "PageUp" || event.key === "PageDown") {
+          event.preventDefault();
+          return;
+        }
+        if (event.key === "Enter") {
+          event.preventDefault();
+          if (sheet.row < ROWS - 1) {
+            advanceLine(sheet);
+            markChanged();
+          } else {
+            sheet.row = ROWS;
+            sheet.column = 0;
+            markChanged();
+            notify("This sheet is full. Start another sheet to continue.");
+          }
+          return;
+        }
+        if (event.key === "Tab") {
+          event.preventDefault();
+          const spaces = TAB_SIZE - (sheet.column % TAB_SIZE);
+          for (let i = 0; i < spaces; i++) putCharacter(" ");
+          return;
+        }
+        if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+          event.preventDefault();
+          putCharacter(event.key);
+        }
+      });
+
+      const columnLabels = document.getElementById("column-labels");
+      for (let column = 1; column <= COLUMNS; column++) {
+        const label = document.createElement("span");
+        label.textContent = column % 10 === 0 ? String(column) : "";
+        columnLabels.appendChild(label);
+      }
+      if (sheets.length) {
+        activeId = sheets[sheets.length - 1].id;
+        render();
+      } else {
+        makeSheet();
+      }
+    })();
+  </script>
+</body>
+</html>
