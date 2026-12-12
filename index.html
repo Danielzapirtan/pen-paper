@@ -188,6 +188,7 @@
     }
 
     .paper {
+      position: relative;
       width: 100%;
       min-width: 900px;
       padding: 16px 18px 19px;
@@ -195,6 +196,19 @@
       background: var(--paper);
       cursor: text;
       user-select: none;
+    }
+
+    .keyboard-input {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      border: 0;
+      opacity: 0;
+      resize: none;
     }
 
     .form-header {
@@ -375,6 +389,7 @@
       </div>
       <div class="paper-frame">
         <div class="paper" id="paper" tabindex="0" role="application" aria-label="Code form. Type to enter text; corrections are not allowed.">
+          <textarea class="keyboard-input" id="keyboard-input" aria-label="Type on code form" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
           <div class="form-header">
             <span>Programmer’s form</span>
             <span>80 columns</span>
@@ -410,6 +425,7 @@
       const sheetList = document.getElementById("sheet-list");
       const gridRows = document.getElementById("grid-rows");
       const paper = document.getElementById("paper");
+      const keyboardInput = document.getElementById("keyboard-input");
       const saveState = document.getElementById("save-state");
       const meta = document.getElementById("sheet-meta");
       const toast = document.getElementById("toast");
@@ -417,7 +433,6 @@
       let activeId = null;
       const dirtyIds = new Set();
       let toastTimer;
-      let focusTimer;
 
       function loadSheets() {
         try {
@@ -441,7 +456,7 @@
         return sheets.find((sheet) => sheet.id === activeId);
       }
 
-      function makeSheet() {
+      function makeSheet(focus = true) {
         const number = sheets.length + 1;
         const sheet = {
           id: (globalThis.crypto && crypto.randomUUID)
@@ -456,7 +471,7 @@
         dirtyIds.add(sheet.id);
         activeId = sheet.id;
         render();
-        focusPaper();
+        if (focus) focusPaper();
       }
 
       function persistSheets() {
@@ -553,8 +568,7 @@
       }
 
       function focusPaper() {
-        window.clearTimeout(focusTimer);
-        focusTimer = window.setTimeout(() => paper.focus(), 0);
+        keyboardInput.focus();
       }
 
       function markChanged() {
@@ -579,6 +593,29 @@
         sheet.column++;
         if (sheet.column >= COLUMNS) advanceLine(sheet);
         markChanged();
+      }
+
+      function putText(text) {
+        for (const character of text.replace(/\r\n?/g, "\n")) {
+          const sheet = activeSheet();
+          if (!sheet) return;
+          if (character === "\n") {
+            if (sheet.row < ROWS - 1) {
+              advanceLine(sheet);
+              markChanged();
+            } else {
+              sheet.row = ROWS;
+              sheet.column = 0;
+              markChanged();
+              notify("This sheet is full. Start another sheet to continue.");
+            }
+          } else if (character === "\t") {
+            const spaces = TAB_SIZE - (sheet.column % TAB_SIZE);
+            for (let i = 0; i < spaces; i++) putCharacter(" ");
+          } else if (character.codePointAt(0) >= 32) {
+            putCharacter(character);
+          }
+        }
       }
 
       function advanceLine(sheet) {
@@ -650,6 +687,15 @@
 
       paper.addEventListener("focus", () => paper.classList.add("focused"));
       paper.addEventListener("blur", () => paper.classList.remove("focused"));
+      paper.addEventListener("click", () => keyboardInput.focus());
+      keyboardInput.addEventListener("focus", () => paper.classList.add("focused"));
+      keyboardInput.addEventListener("blur", () => paper.classList.remove("focused"));
+      keyboardInput.addEventListener("input", (event) => {
+        if (event.isComposing) return;
+        const text = keyboardInput.value;
+        keyboardInput.value = "";
+        putText(text);
+      });
       paper.addEventListener("keydown", (event) => {
         const sheet = activeSheet();
         if (!sheet) return;
@@ -694,7 +740,7 @@
         activeId = sheets[sheets.length - 1].id;
         render();
       } else {
-        makeSheet();
+        makeSheet(false);
       }
     })();
   </script>
